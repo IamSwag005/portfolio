@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>swagath@portfolio:~$</title>
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg:       #0b0b0f;
+      --bg2:      #111118;
+      --bg3:      #16161f;
+      --purple:   #b94fff;
+      --cyan:     #00e5ff;
+      --green:    #39ff14;
+      --pink:     #ff2d78;
+      --white:    #d8d8f0;
+      --muted:    #5a5a7a;
+      --dimmed:   #3a3a5a;
+      --card:     rgba(185,79,255,0.05);
+      --border:   rgba(185,79,255,0.18);
+      --c-glow:   0 0 14px rgba(0,229,255,0.45);
+      --p-glow:   0 0 14px rgba(185,79,255,0.55);
+      --g-glow:   0 0 10px rgba(57,255,20,0.5);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--white);
+      font-family: 'JetBrains Mono', 'Share Tech Mono', monospace;
+      font-size: 14px;
+      line-height: 1.7;
+      overflow-x: hidden;
+    }
+
+    /* scanlines */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 4px);
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ── SIDEBAR TOGGLE BTN ── */
+    #sidebar-toggle {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0 14px;
+      height: 42px;
+      display: flex; align-items: center; gap: 6px;
+      font-size: 16px;
+      font-family: 'JetBrains Mono', monospace;
+      transition: color 0.2s, background 0.2s;
+      border-right: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    #sidebar-toggle:hover { color: var(--cyan); background: rgba(0,229,255,0.06); }
+    #sidebar-toggle.active { color: var(--cyan); }
+
+    /* ── SIDEBAR ── */
+    #sidebar {
+      position: fixed;
+      top: 42px;
+      left: 0;
+      width: 240px;
+      height: calc(100vh - 42px);
+      background: #12121c;
+      border-right: 1px solid var(--border);
+      z-index: 150;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(-100%);
+      transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+      overflow: hidden;
+    }
+    #sidebar.open { transform: translateX(0); }
+
+    .sb-header {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .sb-header span { color: var(--dimmed); }
+
+    .sb-section-label {
+      font-size: 10px;
+      color: var(--dimmed);
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      padding: 10px 14px 4px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .sb-section-label::before {
+      content: '▾';
+      color: var(--muted);
+      font-size: 9px;
+    }
+
+    .sb-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 0;
+    }
+    .sb-nav::-webkit-scrollbar { width: 4px; }
+    .sb-nav::-webkit-scrollbar-track { background: transparent; }
+    .sb-nav::-webkit-scrollbar-thumb { background: var(--dimmed); border-radius: 2px; }
+
+    .sb-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px 6px 22px;
+      font-size: 12px;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      text-decoration: none;
+      border-left: 2px solid transparent;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .sb-item:hover {
+      background: rgba(185,79,255,0.07);
+      color: var(--white);
+    }
+    .sb-item.active {
+      background: rgba(0,229,255,0.08);
+      color: var(--cyan);
+      border-left-color: var(--cyan);
+    }
+    .sb-item .sb-icon {
+      font-size: 13px;
+      flex-shrink: 0;
+      width: 16px;
+      text-align: center;
+    }
+    .sb-item .sb-file { color: inherit; }
+    .sb-item .sb-ext { color: var(--dimmed); font-size: 11px; }
+    .sb-item.active .sb-ext { color: rgba(0,229,255,0.5); }
+
+    .sb-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 6px 14px;
+      opacity: 0.5;
+    }
+
+    .sb-status {
+      border-top: 1px solid var(--border);
+      padding: 8px 14px;
+      font-size: 10px;
+      color: var(--dimmed);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      background: #0e0e18;
+    }
+    .sb-status .sb-status-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: var(--g-glow);
+      animation: blink 2s infinite;
+      flex-shrink: 0;
+    }
+
+    /* ── SIDEBAR OVERLAY (mobile) ── */
+    #sb-overlay {
+      display: none;
+      position: fixed;
+      inset: 42px 0 0 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 140;
+      backdrop-filter: blur(2px);
+    }
+    #sb-overlay.visible { display: block; }
+
+    /* ── TOPBAR (fake terminal title bar) ── */
+    #topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+      background: #1a1a2e;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: 0; height: 42px;
+      padding: 0;
+      font-size: 12px;
+    }
+    .tb-dots { display: flex; align-items: center; gap: 6px; padding: 0 14px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #febc2e; }
+    .dot-g { background: #28c840; }
+    .tb-tabs { display: flex; flex: 1; overflow: hidden; }
+    .tb-tab {
+      padding: 0 20px;
+      height: 42px;
+      display: flex; align-items: center; gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      border-right: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s;
+      white-space: nowrap;
+    }
+    .tb-tab.active { background: var(--bg); color: var(--cyan); }
+    .tb-tab:hover:not(.active) { background: var(--bg2); color: var(--white); }
+    .tb-tab .tab-icon { color: var(--purple); }
+
+    /* ── MAIN TERMINAL WINDOW ── */
+    #terminal {
+      margin-top: 42px;
+      min-height: calc(100vh - 42px);
+    }
+
+    /* ── PROMPT LINE ── */
+    .prompt { display: flex; align-items: baseline; gap: 0; flex-wrap: wrap; }
+    .p-user { color: var(--green); }
+    .p-at    { color: var(--muted); }
+    .p-host  { color: var(--purple); }
+    .p-sep   { color: var(--muted); }
+    .p-path  { color: var(--cyan); }
+    .p-dollar{ color: var(--white); margin: 0 6px; }
+    .p-cmd   { color: var(--white); }
+    .p-arg   { color: var(--cyan); }
+    .p-flag  { color: var(--purple); }
+    .p-str   { color: #ffb86c; }
+
+    /* ── SECTION WRAPPER ── */
+    .term-section {
+      padding: 4rem 0;
+      border-bottom: 1px solid rgba(185,79,255,0.08);
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 0 2rem; }
+
+    /* command line at section top */
+    .cmd-header {
+      margin-bottom: 2rem;
+      opacity: 0;
+      animation: fadeIn 0.5s forwards;
+    }
+    .cmd-output { margin-top: 1.2rem; }
+
+    /* ── HERO ── */
+    #hero {
+      min-height: calc(100vh - 42px);
+      display: flex; align-items: center;
+      padding: 0 2rem;
+      position: relative; overflow: hidden;
+    }
+    #hero::before {
+      content: '';
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(185,79,255,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(185,79,255,0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+    }
+    .hero-inner { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; width: 100%; }
+
+    .boot-line {
+      color: var(--muted);
+      font-size: 11px;
+      margin-bottom: 0.3rem;
+      opacity: 0;
+      animation: fadeIn 0.4s forwards;
+    }
+    .boot-line:nth-child(1) { animation-delay: 0.1s; }
+    .boot-line:nth-child(2) { animation-delay: 0.3s; }
+    .boot-line:nth-child(3) { animation-delay: 0.5s; }
+    .boot-line:nth-child(4) { animation-delay: 0.7s; }
+
+    .hero-ascii {
+      font-size: clamp(6px, 1.8vw, 13px);
+      line-height: 1.2;
+      color: var(--purple);
+      text-shadow: var(--p-glow);
+      margin: 1.5rem 0;
+      opacity: 0;
+      animation: fadeIn 0.6s 1s forwards;
+      white-space: pre;
+    }
+
+    .hero-prompt {
+      margin-top: 1.5rem;
+      opacity: 0;
+      animation: fadeIn 0.5s 1.6s forwards;
+    }
+    .hero-name {
+      font-size: clamp(1.4rem, 4vw, 2.8rem);
+      font-weight: 700;
+      color: var(--cyan);
+      text-shadow: var(--c-glow);
+      margin: 0.4rem 0;
+    }
+    .hero-role {
+      color: var(--muted);
+      font-size: 13px;
+      margin: 0.3rem 0 1.2rem;
+    }
+    .hero-role .hl { color: var(--purple); }
+
+    .typed-wrap {
+      color: var(--green);
+      font-size: 13px;
+      min-height: 20px;
+      opacity: 0;
+      animation: fadeIn 0.5s 2s forwards;
+    }
+    .cursor-block {
+      display: inline-block;
+      width: 8px; height: 14px;
+      background: var(--green);
+      vertical-align: middle;
+      margin-left: 2px;
+      animation: blink 0.8s infinite;
+    }
+    @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0;} }
+
+    .hero-links {
+      margin-top: 2rem;
+      display: flex; gap: 1rem; flex-wrap: wrap;
+      opacity: 0;
+      animation: fadeIn 0.5s 2.4s forwards;
+    }
+    .hl-btn {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      padding: 0.5rem 1.2rem;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--cyan);
+      text-decoration: none;
+      cursor: pointer;
+      border-radius: 2px;
+      transition: all 0.2s;
+      display: flex; align-items: center; gap: 6px;
+    }
+    .hl-btn:hover { border-color: var(--cyan); background: rgba(0,229,255,0.08); box-shadow: var(--c-glow); }
+    .hl-btn.pur { color: var(--purple); border-color: rgba(185,79,255,0.4); }
+    .hl-btn.pur:hover { border-color: var(--purple); background: rgba(185,79,255,0.08); box-shadow: var(--p-glow); }
+
+    /* ── OUTPUT BLOCKS ── */
+    .out-block {
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--purple);
+      border-radius: 2px;
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+    }
+    .out-block.cyan-l { border-left-color: var(--cyan); }
+    .out-block.green-l { border-left-color: var(--green); }
+
+    /* ── ABOUT ── */
+    #about { background: var(--bg2); }
+    .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    .info-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .info-table tr { border-bottom: 1px solid rgba(185,79,255,0.08); }
+    .info-table td { padding: 0.5rem 0; vertical-align: top; }
+    .info-table td:first-child { color: var(--muted); min-width: 130px; padding-right: 1rem; }
+    .info-table td:last-child { color: var(--white); }
+    .val-cyan { color: var(--cyan) !important; }
+    .val-purple { color: var(--purple) !important; }
+    .val-green { color: var(--green) !important; }
+
+    /* ── SKILLS ── */
+    #skills { background: var(--bg); }
+    .skills-tree { font-size: 13px; line-height: 2; }
+    .tree-root { color: var(--cyan); font-weight: 700; }
+    .tree-item { color: var(--white); margin-left: 1rem; }
+    .tree-item::before { content: '├── '; color: var(--muted); }
+    .tree-item:last-child::before { content: '└── '; color: var(--muted); }
+    .tree-tag {
+      display: inline-block;
+      background: rgba(185,79,255,0.1);
+      border: 1px solid rgba(185,79,255,0.25);
+      color: var(--purple);
+      font-size: 11px;
+      padding: 0.1rem 0.5rem;
+      border-radius: 2px;
+      margin: 0 2px;
+    }
+    .tree-tag.c { color: var(--cyan); background: rgba(0,229,255,0.08); border-color: rgba(0,229,255,0.2); }
+    .tree-tag.g { color: var(--green); background: rgba(57,255,20,0.07); border-color: rgba(57,255,20,0.2); }
+
+    .skills-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; }
+    .skill-group-title { color: var(--cyan); font-size: 12px; margin-bottom: 0.6rem; letter-spacing: 1px; }
+    .skill-group-title::before { content: '# '; color: var(--muted); }
+    .tag-cloud { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 1.2rem; }
+    .stag {
+      font-size: 11px;
+      padding: 0.25rem 0.6rem;
+      border-radius: 2px;
+      border: 1px solid rgba(185,79,255,0.25);
+      color: var(--purple);
+      background: rgba(185,79,255,0.07);
+      transition: all 0.2s;
+    }
+    .stag:hover { border-color: var(--purple); background: rgba(185,79,255,0.15); }
+    .stag.c { color: var(--cyan); border-color: rgba(0,229,255,0.25); background: rgba(0,229,255,0.06); }
+    .stag.c:hover { border-color: var(--cyan); }
+    .stag.g { color: var(--green); border-color: rgba(57,255,20,0.25); background: rgba(57,255,20,0.06); }
+
+    /* ── PROJECTS ── */
+    #projects { background: var(--bg2); }
+    .proj-list { display: flex; flex-direction: column; gap: 1.2rem; }
+    .proj-entry {
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      border-radius: 2px;
+      padding: 1.5rem;
+      position: relative;
+      overflow: hidden;
+      transition: border-color 0.3s, transform 0.2s;
+    }
+    .proj-entry::before {
+      content: '';
+      position: absolute; top:0; left:0; bottom:0;
+      width: 3px;
+      background: linear-gradient(180deg, var(--purple), var(--cyan));
+      transform: scaleY(0);
+      transition: transform 0.3s;
+      transform-origin: top;
+    }
+    .proj-entry:hover::before { transform: scaleY(1); }
+    .proj-entry:hover { border-color: rgba(185,79,255,0.35); transform: translateX(4px); }
+
+    .proj-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+    .proj-name { color: var(--cyan); font-size: 15px; font-weight: 700; }
+    .proj-name::before { content: './'; color: var(--muted); font-size: 12px; }
+    .proj-badge {
+      font-size: 10px; padding: 0.15rem 0.6rem;
+      background: linear-gradient(135deg, var(--purple), var(--cyan));
+      color: #000; border-radius: 2px; font-weight: 700; letter-spacing: 1px;
+    }
+    .proj-desc { color: var(--muted); font-size: 12px; margin: 0.6rem 0 0.8rem; line-height: 1.8; }
+    .proj-footer { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem; }
+    .proj-tags { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+    .proj-link {
+      font-size: 11px; color: var(--cyan);
+      text-decoration: none;
+      border: 1px solid rgba(0,229,255,0.3);
+      padding: 0.2rem 0.8rem; border-radius: 2px;
+      transition: all 0.2s;
+    }
+    .proj-link:hover { background: rgba(0,229,255,0.1); border-color: var(--cyan); }
+
+    /* ── CERTIFICATIONS ── */
+    #certs { background: var(--bg); }
+    .cert-list { display: flex; flex-direction: column; gap: 0.8rem; }
+    .cert-entry {
+      display: flex; align-items: flex-start; gap: 1rem;
+      background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 2px; padding: 1rem 1.2rem;
+      transition: border-color 0.2s;
+    }
+    .cert-entry:hover { border-color: var(--purple); }
+    .cert-icon { color: var(--green); font-size: 16px; margin-top: 2px; }
+    .cert-name { color: var(--white); font-size: 13px; }
+    .cert-issuer { color: var(--purple); font-size: 11px; margin-top: 2px; }
+
+    /* ── EXTRA ── */
+    #extra { background: var(--bg2); }
+    .extra-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+    .extra-card {
+      background: var(--bg3); border: 1px solid var(--border);
+      border-radius: 2px; padding: 1.2rem;
+      transition: border-color 0.2s;
+    }
+    .extra-card:hover { border-color: var(--cyan); }
+    .extra-card-title { color: var(--cyan); font-size: 12px; margin-bottom: 0.5rem; }
+    .extra-card-title::before { content: '>> '; color: var(--muted); }
+    .extra-card p { color: var(--muted); font-size: 12px; line-height: 1.8; }
+
+    /* ── CONTACT ── */
+    #contact { background: var(--bg); }
+    .contact-prompt { margin-bottom: 1.5rem; }
+    .contact-links { display: flex; gap: 1rem; flex-wrap: wrap; }
+    .c-link {
+      display: flex; align-items: center; gap: 0.5rem;
+      padding: 0.6rem 1.4rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      border: 1px solid var(--border); border-radius: 2px;
+      color: var(--white); text-decoration: none;
+      transition: all 0.2s;
+    }
+    .c-link:hover { border-color: var(--cyan); color: var(--cyan); background: rgba(0,229,255,0.06); box-shadow: var(--c-glow); }
+    .c-link .c-icon { color: var(--purple); }
+
+    /* ── FOOTER ── */
+    footer {
+      padding: 1.5rem 2rem;
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--muted);
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;
+    }
+    footer .f-status { display: flex; align-items: center; gap: 6px; }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: var(--g-glow); animation: blink 2s infinite; }
+
+    /* ── SCROLL REVEAL ── */
+    .reveal { opacity:0; transform:translateY(20px); transition: opacity 0.6s, transform 0.6s; }
+    .reveal.visible { opacity:1; transform:none; }
+
+    @keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
+
+    /* ── RESPONSIVE ── */
+    @media(max-width:700px){
+      .about-grid, .skills-cols, .extra-grid { grid-template-columns:1fr; }
+      .tb-tab:not(.active) { display:none; }
+      .hero-ascii { font-size: 5px; }
+    }
+    @media(max-width:900px){
+      #sidebar { width: 220px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div id="topbar">
+  <div class="tb-dots">
+    <div class="dot dot-r"></div>
+    <div class="dot dot-y"></div>
+    <div class="dot dot-g"></div>
+  </div>
+  <button id="sidebar-toggle" aria-label="Toggle sidebar" title="Toggle Explorer">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <rect x="3" y="3" width="18" height="18" rx="2"/>
+      <path d="M9 3v18"/>
+    </svg>
+  </button>
+  <div class="tb-tabs">
+    <div class="tb-tab active"><span class="tab-icon">~</span> swagath@portfolio</div>
+    <div class="tb-tab" onclick="document.getElementById('about').scrollIntoView({behavior:'smooth'})">about.sh</div>
+    <div class="tb-tab" onclick="document.getElementById('skills').scrollIntoView({behavior:'smooth'})">stack.json</div>
+    <div class="tb-tab" onclick="document.getElementById('projects').scrollIntoView({behavior:'smooth'})">projects/</div>
+    <div class="tb-tab" onclick="document.getElementById('contact').scrollIntoView({behavior:'smooth'})">contact.txt</div>
+  </div>
+</div>
+
+<!-- SIDEBAR -->
+<div id="sb-overlay"></div>
+<nav id="sidebar" aria-label="Portfolio Navigation">
+  <div class="sb-header">
+    <span>EXPLORER</span>
+    <span>swagath@portfolio</span>
+  </div>
+  <div class="sb-nav">
+    <div class="sb-section-label">portfolio</div>
+
+    <a href="#hero" class="sb-item active" data-section="hero" id="sb-hero">
+      <span class="sb-icon" style="color:var(--green)">❯</span>
+      <span class="sb-file">home</span><span class="sb-ext">.sh</span>
+    </a>
+
+    <a href="#about" class="sb-item" data-section="about" id="sb-about">
+      <span class="sb-icon" style="color:var(--cyan)">📄</span>
+      <span class="sb-file">about</span><span class="sb-ext">.md</span>
+    </a>
+
+    <a href="#skills" class="sb-item" data-section="skills" id="sb-skills">
+      <span class="sb-icon" style="color:var(--purple)">{ }</span>
+      <span class="sb-file">tech_stack</span><span class="sb-ext">.json</span>
+    </a>
+
+    <a href="#projects" class="sb-item" data-section="projects" id="sb-projects">
+      <span class="sb-icon" style="color:var(--cyan)">📁</span>
+      <span class="sb-file">projects</span><span class="sb-ext">/</span>
+    </a>
+
+    <a href="#certs" class="sb-item" data-section="certs" id="sb-certs">
+      <span class="sb-icon" style="color:var(--green)">✦</span>
+      <span class="sb-file">certifications</span><span class="sb-ext">.txt</span>
+    </a>
+
+    <a href="#extra" class="sb-item" data-section="extra" id="sb-extra">
+      <span class="sb-icon" style="color:var(--purple)">★</span>
+      <span class="sb-file">extracurricular</span><span class="sb-ext">.log</span>
+    </a>
+
+    <a href="#contact" class="sb-item" data-section="contact" id="sb-contact">
+      <span class="sb-icon" style="color:var(--pink)">✉</span>
+      <span class="sb-file">contact</span><span class="sb-ext">.txt</span>
+    </a>
+
+    <div class="sb-divider"></div>
+    <div class="sb-section-label">links</div>
+
+    <a href="https://github.com/IamSwag005" target="_blank" class="sb-item">
+      <span class="sb-icon">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+      </span>
+      <span class="sb-file">github</span>
+    </a>
+
+    <a href="https://in.linkedin.com/in/swagathchandran-sumeeth" target="_blank" class="sb-item">
+      <span class="sb-icon" style="color:#0a66c2">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+      </span>
+      <span class="sb-file">linkedin</span>
+    </a>
+  </div>
+
+  <div class="sb-status">
+    <div class="sb-status-dot"></div>
+    <span>portfolio.service — <span style="color:var(--green)">active</span></span>
+  </div>
+</nav>
+
+<!-- TERMINAL MAIN -->
+<div id="terminal">
+
+  <!-- ══ HERO ══ -->
+  <section id="hero">
+    <div class="hero-inner">
+      <div class="boot-line">[  0.001s] BIOS initialized — swagath-portfolio v1.0</div>
+      <div class="boot-line">[  0.142s] Loading kernel modules... OK</div>
+      <div class="boot-line">[  0.388s] Mounting filesystem... OK</div>
+      <div class="boot-line">[  0.601s] Starting portfolio.service... <span style="color:var(--green)">[ ACTIVE ]</span></div>
+
+      <div class="hero-ascii">
+███████╗██╗    ██╗ █████╗  ██████╗ 
+██╔════╝██║    ██║██╔══██╗██╔════╝ 
+███████╗██║ █╗ ██║███████║██║  ███╗
+╚════██║██║███╗██║██╔══██║██║   ██║
+███████║╚███╔███╔╝██║  ██║╚██████╔╝
+╚══════╝ ╚══╝╚══╝ ╚═╝  ╚═╝ ╚═════╝ </div>
+
+      <div class="hero-prompt">
+        <div class="prompt">
+          <span class="p-user">swagath</span><span class="p-at">@</span><span class="p-host">portfolio</span><span class="p-sep">:</span><span class="p-path">~</span><span class="p-dollar">$</span>
+          <span class="p-cmd">whoami</span>
+        </div>
+        <div class="hero-name">Swagathchandran Sumeeth</div>
+        <div class="hero-role">
+          B.Tech CSE (AI) · <span class="hl">Amrita Vishwa Vidyapeetham</span> · Developer · <span class="hl">AI Enthusiast</span>
+        </div>
+        <div class="typed-wrap">
+          <span class="prompt" style="display:inline-flex;">
+            <span class="p-user">swagath</span><span class="p-at">@</span><span class="p-host">portfolio</span><span class="p-sep">:</span><span class="p-path">~</span><span class="p-dollar">$</span>
+          </span>
+          <span id="typed"></span><span class="cursor-block"></span>
+        </div>
+        <div class="hero-links">
+          <a href="https://github.com/IamSwag005" target="_blank" class="hl-btn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+            github.com/IamSwag005
+          </a>
+          <a href="https://in.linkedin.com/in/swagathchandran-sumeeth" target="_blank" class="hl-btn pur">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+            linkedin
+          </a>
+          <a href="#contact" class="hl-btn">
+            <span style="color:var(--green)">▶</span> contact me
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ ABOUT ══ -->
+  <section id="about" class="term-section">
+    <div class="container">
+      <div class="cmd-header reveal">
+        <div class="prompt">
+          <span class="p-user">swagath</span><span class="p-at">@</span><span class="p-host">portfolio</span><span class="p-sep">:</span><span class="p-path">~</span><span class="p-dollar">$</span>
+          <span class="p-cmd">cat</span> <span class="p-arg">about.md</span>
+        </div>
+      </div>
+      <div class="cmd-output reveal">
+        <div class="about-grid">
+          <div class="out-block">
+            <table class="info-table">
+              <tr><td>name</td><td class="val-cyan">Swagathchandran Sumeeth</td></tr>
+              <tr><td>degree</td><td>B.Tech CSE <span class="val-purple">(AI)</span></td></tr>
+              <tr><td>university</td><td class="val-cyan">Amrita Vishwa Vidyapeetham</td></tr>
+              <tr><td>campus</td><td>Amritapuri</td></tr>
+              <tr><td>linkedin</td><td><a href="https://in.linkedin.com/in/swagathchandran-sumeeth" style="color:var(--cyan);text-decoration:none;">swagathchandran-sumeeth</a></td></tr>
+              <tr><td>status</td><td><span class="val-green">▶ open to opportunities</span></td></tr>
+            </table>
+          </div>
+          <div class="out-block cyan-l" style="font-size:13px; color:var(--muted); line-height:1.9;">
+            <span style="color:var(--green)"># Hello, World!</span><br><br>
+            I'm a final-year <span style="color:var(--cyan)">Computer Science (AI)</span> student with a deep passion for building things — from intelligent bots and AI-powered tools to building intelligent applications.<br><br>
+            I love exploring low-level systems, reverse engineering, and pushing the limits of what code can do. Whether it's wiring up an LLM to Discord or digging into binary exploitation, I'm always levelling up.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ SKILLS ══ -->
+  <section id="skills" class="term-section">
+    <div class="container">
+      <div class="cmd-header reveal">
+        <div class="prompt">
+          <span class="p-user">swagath</span><span class="p-at">@</span><span class="p-host">portfolio</span><span class="p-sep">:</span><span class="p-path">~</span><span class="p-dollar">$</span>
+          <span class="p-cmd">cat</span> <span class="p-arg">tech_stack.json</span> <span class="p-flag">| jq</span>
+        </div>
+      </div>
+      <div class="cmd-output reveal">
+        <div class="out-block" style="font-size:13px; color:var(--muted); font-family:'JetBrains Mono',monospace;">
+          <span style="color:var(--dimmed)">{</span><br>
+          &nbsp;&nbsp;<span style="color:var(--cyan)">"languages"</span><span style="color:var(--dimmed)">:</span> [
+            <span style="color:var(--purple)">"Python"</span>,
+            <span style="color:var(--purple)">"Java"</span>,
+            <span style="color:var(--purple)">"C"</span>,
+            <span style="color:var(--purple)">"Scala"</span>,
+            <span style="color:var(--purple)">"JavaScript"</span>,
+            <span style="color:var(--purple)">"HTML/CSS"</span>,
+            <span style="color:var(--purple)">"Bash"</span>
+          ],<br>
+          &nbsp;&nbsp;<span style="color:var(--cyan)">"frameworks_&amp;_libraries"</span><span style="color:var(--dimmed)">:</span> [
+            <span style="color:var(--green)">"Flask"</span>,
+            <span style="color:var(--green)">"Flutter"</span>,
+            <span style="color:var(--green)">"Apache Spark"</span>,
+            <span style="color:var(--green)">"Hadoop"</span>,
+            <span style="color:var(--green)">"MapReduce"</span>,
+            <span style="color:var(--green)">"Android Studio"</span>
+          ],<br>
+          &nbsp;&nbsp;<span style="color:var(--cyan)">"ai_&amp;_ml"</span><span style="color:var(--dimmed)">:</span> [
+            <span style="color:var(--purple)">"Machine Learning"</span>,
+            <span style="color:var(--purple)">"Deep Learning"</span>,
+            <span style="color:var(--purple)">"NLP"</span>,
+            <span style="color:var(--purple)">"BERT"</span>,
+            <span style="color:var(--purple)">"Artificial Intelligence"</span>,
+            <span style="color:var(--purple)">"LLMs"</span>
+          ],<br>
+          &nbsp;&nbsp;<span style="color:var(--cyan)">"databases"</span><span style="color:var(--dimmed)">:</span> [
+            <span style="color:var(--green)">"MySQL"</span>
+          ],<br>
+          &nbsp;&nbsp;<span style="color:var(--cyan)">"tools_&amp;_platforms"</span><span style="color:var(--dimmed)">:</span> [
+            <span style="color:var(--purple)">"Docker"</span>,
+            <span style="color:var(--purple)">"Linux"</span>,
+            <span style="color:var(--purple)">"Git"</span>,
+            <span style="color:var(--purple)">"GitHub"</span>,
+            <span style="color:var(--purple)">"Anthropic API"</span>,
+            <span style="color:var(--purple)">"Discord API"</span>,
+            <span style="color:var(--purple)">"IBM Cloud"</span>
+          ],<br>
+          &nbsp;&nbsp;<span style="color:var(--cyan)">"concepts"</span><span style="color:var(--dimmed)">:</span> [
+            <span style="color:var(--green)">"Algorithms"</span>,
+            <span style="color:var(--green)">"Robotics Simulation"</span>
+          ]<br>
+          <span style="color:var(--dimmed)">}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ PROJECTS ══ -->
+  <section id="projects" class="term-section">
+    <div class="container">
+      <div class="cmd-header reveal">
+        <div class="prompt">
+          <span class="p-user">swagath</span><span class="p-at">@</span><span class="p-host">portfolio</span><span class="p-sep">:</span><span class="p-path">~</span><span class="p-dollar">$</span>
+          <span class="p-cmd">ls</span> <span class="p-flag">-la</span> <span class="p-arg">./projects/</span>
+        </div>
+      </div>
+      <div class="cmd-output proj-list">
+
+        <div class="proj-entry reveal">
+          <div class="proj-top">
+            <span class="proj-name">SwagBot</span>
+            <span class="proj-badge">FEATURED</span>
+          </div>
+          <div class="proj-desc">
+            A full-stack AI chat application built with Flask, vanilla JavaScript, SQLite, and Ollama. Combines persistent multi-chat conversations with PDF-based retrieval, optional web search, image uploads for vision prompts, and optional image generation — all inside a clean interface that feels more like a product than a demo.
+          </div>
+          <div class="proj-desc" style="margin-top:0.6rem; color: var(--dimmed); font-size:11px; line-height:2;">
+            <span style="color:var(--green)">✦</span> Local-first AI chat powered by Ollama &nbsp;·&nbsp;
+            <span style="color:var(--green)">✦</span> Streaming replies for real-time feel &nbsp;·&nbsp;
+            <span style="color:var(--green)">✦</span> Persistent auth, chats &amp; history via SQLite<br>
+            <span style="color:var(--green)">✦</span> PDF upload &amp; RAG answers with ChromaDB &nbsp;·&nbsp;
+            <span style="color:var(--green)">✦</span> Image attachments for multimodal prompts<br>
+            <span style="color:var(--green)">✦</span> Optional live web search &nbsp;·&nbsp;
+            <span style="color:var(--green)">✦</span> Optional image generation via OpenAI API &nbsp;·&nbsp;
+            <span style="color:var(--green)">✦</span> Built-in prompt safety handling
+          </div>
+          <div class="proj-footer">
+            <div class="proj-tags">
+              <span class="stag">Python</span>
+              <span class="stag c">Flask</span>
+              <span class="stag">Ollama</span>
+              <span class="stag c">ChromaDB</span>
+              <span class="stag">SQLite</span>
+              <span class="stag g">RAG</span>
+              <span class="stag c">AI / LLM</span>
+            </div>
+            <a href="https://github.com/IamSwag005/SwagBot" target="_blank" class="proj-link">→ github</a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ CERTIFICATIONS ══ -->
+  <section id="certs" class="term-section">
+    <div class="container">
+      <div class="cmd-header reveal">
+        <div class="prompt">
+          <span class="p-user">swagath</span><span class="p-at">@</span><span class="p-host">portfolio</span><span class="p-sep">:</span><span class="p-path">~</span><span class="p-dollar">$</span>
+          <span class="p-cmd">cat</span> <span class="p-arg">certifications.txt</span>
+        </div>
+      </div>
+      <div class="cmd-output cert-list reveal">
+        <div class="cert-entry">
+          <span class="cert-icon">✦</span>
+          <div>
+            <div class="cert-name">Developing AI Applications with Python and Flask</div>
+            <div class="cert-issuer">IBM</div>
+          </div>
+        </div>
+        <div class="cert-entry">
+          <span class="cert-icon">✦</span>
+          <div>
+            <div class="cert-name">Machine Learning</div>
+            <div class="cert-issuer">IBM</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ EXTRACURRICULAR ══ -->
+  <section id="extra" class="term-section">
+    <div class="container">
+      <div class="cmd-header reveal">
+        <div class="prompt">
+          <span class="p-user">swagath</span><span class="p-at">@</span><span class="p-host">portfolio</span><span class="p-sep">:</span><span class="p-path">~</span><span class="p-dollar">$</span>
+          <span class="p-cmd">cat</span> <span class="p-arg">extracurricular.log</span>
+        </div>
+      </div>
+      <div class="cmd-output extra-grid reveal">
+        <div class="extra-card">
+          <div class="extra-card-title">NVIDIA Workshop</div>
+          <p>Attended a hands-on workshop by NVIDIA focused on <span style="color:var(--cyan)">Isaac Sim</span> for robotics simulation and <span style="color:var(--cyan)">Omniverse</span> for real-time 3D collaboration. Explored the future of AI-powered robotics pipelines.</p>
+        </div>
+        <div class="extra-card">
+          <div class="extra-card-title">Students Social Responsibility (SSR)</div>
+          <p>Active participant in outreach programs under the <span style="color:var(--cyan)">SSR</span> initiative — contributing to community-driven social activities and programs at Amrita Vishwa Vidyapeetham.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══ CONTACT ══ -->
+  <section id="contact" class="term-section">
+    <div class="container">
+      <div class="cmd-header reveal">
+        <div class="prompt">
+          <span class="p-user">swagath</span><span class="p-at">@</span><span class="p-host">portfolio</span><span class="p-sep">:</span><span class="p-path">~</span><span class="p-dollar">$</span>
+          <span class="p-cmd">ping</span> <span class="p-arg">swagathchandran</span> <span class="p-flag">--message</span> <span class="p-str">"let's build something"</span>
+        </div>
+      </div>
+      <div class="cmd-output reveal">
+        <div class="out-block green-l" style="font-size:13px; margin-bottom:1.5rem;">
+          <span style="color:var(--green)">PING swagathchandran: 56 bytes of data</span><br>
+          <span style="color:var(--muted)">64 bytes from swagath: icmp_seq=1 ttl=64 time=0.001ms — inbox always open</span><br>
+          <span style="color:var(--muted)">Open to collaborations, projects, and opportunities.</span>
+        </div>
+        <div class="contact-links">
+          <a href="https://github.com/IamSwag005" target="_blank" class="c-link">
+            <span class="c-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/></svg>
+            </span>
+            GitHub
+          </a>
+          <a href="https://in.linkedin.com/in/swagathchandran-sumeeth" target="_blank" class="c-link">
+            <span class="c-icon">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.9 1.637-1.85 3.37-1.85 3.601 0 4.267 2.37 4.267 5.455v6.286zM5.337 7.433a2.062 2.062 0 01-2.063-2.065 2.064 2.064 0 112.063 2.065zm1.782 13.019H3.555V9h3.564v11.452zM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.2 24 24 23.227 24 22.271V1.729C24 .774 23.2 0 22.222 0h.003z"/></svg>
+            </span>
+            LinkedIn
+          </a>
+          <a href="mailto:swagathchandran91@gmail.com" class="c-link">
+            <span class="c-icon">✉</span>
+            Email
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</div><!-- /terminal -->
+
+<footer>
+  <div class="f-status">
+    <div class="status-dot"></div>
+    <span>swagath@portfolio — all systems operational</span>
+  </div>
+  <span>crafted by <span style="color:var(--purple)">Swagathchandran Sumeeth</span> · 2025</span>
+</footer>
+
+<script>
+// ── TYPED EFFECT ──
+const phrases = [
+  'echo "Building AI bots with Claude..."',
+  'python3 SwagBot.py --start',
+  
+  'git commit -m "shipping something cool"',
+  'flask run --host=0.0.0.0'
+];
+let pi = 0, ci = 0, deleting = false;
+const el = document.getElementById('typed');
+function type() {
+  const phrase = phrases[pi];
+  if (!deleting) {
+    el.textContent = phrase.slice(0, ci + 1);
+    ci++;
+    if (ci === phrase.length) { deleting = true; setTimeout(type, 1600); return; }
+  } else {
+    el.textContent = phrase.slice(0, ci - 1);
+    ci--;
+    if (ci === 0) { deleting = false; pi = (pi + 1) % phrases.length; }
+  }
+  setTimeout(type, deleting ? 35 : 65);
+}
+setTimeout(type, 2600);
+
+// ── SCROLL REVEAL ──
+const obs = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('visible'); });
+}, { threshold: 0.1 });
+document.querySelectorAll('.reveal').forEach(r => obs.observe(r));
+
+// ── SIDEBAR TOGGLE ──
+const sidebar   = document.getElementById('sidebar');
+const sbToggle  = document.getElementById('sidebar-toggle');
+const sbOverlay = document.getElementById('sb-overlay');
+
+function openSidebar() {
+  sidebar.classList.add('open');
+  sbToggle.classList.add('active');
+  sbOverlay.classList.add('visible');
+}
+function closeSidebar() {
+  sidebar.classList.remove('open');
+  sbToggle.classList.remove('active');
+  sbOverlay.classList.remove('visible');
+}
+function toggleSidebar() {
+  sidebar.classList.contains('open') ? closeSidebar() : openSidebar();
+}
+
+sbToggle.addEventListener('click', toggleSidebar);
+sbOverlay.addEventListener('click', closeSidebar);
+
+// Smooth scroll for sidebar links
+document.querySelectorAll('#sidebar a[data-section]').forEach(link => {
+  link.addEventListener('click', e => {
+    e.preventDefault();
+    const target = document.getElementById(link.dataset.section);
+    if (target) target.scrollIntoView({ behavior: 'smooth' });
+    // On mobile, close sidebar after click
+    if (window.innerWidth <= 900) closeSidebar();
+  });
+});
+
+// ── ACTIVE SECTION HIGHLIGHT IN SIDEBAR ──
+const sections = ['hero','about','skills','projects','certs','extra','contact'];
+const sbItems  = {};
+sections.forEach(id => { sbItems[id] = document.getElementById('sb-' + id); });
+
+const secObs = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      const id = entry.target.id;
+      // deactivate all
+      Object.values(sbItems).forEach(el => el && el.classList.remove('active'));
+      // activate current
+      if (sbItems[id]) sbItems[id].classList.add('active');
+    }
+  });
+}, { threshold: 0.35, rootMargin: '-42px 0px 0px 0px' });
+
+sections.forEach(id => {
+  const sec = document.getElementById(id);
+  if (sec) secObs.observe(sec);
+});
+</script>
+</body>
+</html>
